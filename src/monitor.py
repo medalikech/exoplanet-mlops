@@ -50,7 +50,7 @@ html = f"""<html><body style='font-family:sans-serif'>
 <table border=1 cellpadding=5><tr><th>Feature</th><th>KS stat</th><th>p-value</th><th>Drift</th></tr>{table}</table>
 <h3>Distributions</h3>{imgs}</body></html>"""
 
+out = "reports/drift_report_shifted.html" if simulate_drift else "reports/drift_report_normal.html"
 with open(out, "w", encoding="utf-8") as f:
     f.write(html)
-open(out, "w", encoding="utf-8").write(html)
 print(f"{share:.0%} of features drifted -> {decision}\nSaved {out}")
