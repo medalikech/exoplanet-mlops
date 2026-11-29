@@ -1,0 +1,12 @@
+stages:
+  prepare:
+    cmd: python src/prepare.py
+    deps: [src/prepare.py, data/raw/cumulative.csv]
+    params: [data]
+    outs: [data/train.csv, data/test.csv]
+  train:
+    cmd: python src/train.py
+    deps: [src/train.py, data/train.csv, data/test.csv]
+    params: [train]
+    outs: [models/model.joblib]
+    metrics: [reports/metrics.json]

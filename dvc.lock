@@ -1,0 +1,28 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python src/prepare.py
+    deps:
+    - path: data/raw/cumulative.csv
+      hash: md5
+      md5: 871318df3ee31648eee1f976365f28d2
+      size: 3695322
+    - path: src/prepare.py
+      hash: md5
+      md5: 5c5e7d2fd982c3d4f6828a669a463bdb
+      size: 1158
+    params:
+      params.yaml:
+        data:
+          raw_path: data/raw/cumulative.csv
+          test_size: 0.2
+          seed: 42
+    outs:
+    - path: data/test.csv
+      hash: md5
+      md5: e0d888e854a67818f153aafd40ac0021
+      size: 106639
+    - path: data/train.csv
+      hash: md5
+      md5: 8fc8f7dd88a6f0886ccef78ffc14c9da
+      size: 425683

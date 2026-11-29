@@ -1,0 +1,4 @@
+.venv/
+mlruns/
+__pycache__/
+models/
