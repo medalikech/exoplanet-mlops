@@ -1,9 +1,15 @@
-import json, joblib, yaml, pandas as pd, mlflow, mlflow.sklearn
+import json
+
+import joblib
+import mlflow
+import mlflow.sklearn
+import pandas as pd
+import yaml
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
-from sklearn.metrics import f1_score, roc_auc_score, accuracy_score
 from xgboost import XGBClassifier
 
 params = yaml.safe_load(open("params.yaml"))["train"]

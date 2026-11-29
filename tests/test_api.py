@@ -1,7 +1,9 @@
+import joblib
+import pandas as pd
 from fastapi.testclient import TestClient
-from api.main import app
-import pandas as pd, joblib
 from sklearn.metrics import f1_score
+
+from api.main import app
 
 client = TestClient(app)
 SAMPLE = dict(koi_period=9.5, koi_duration=2.9, koi_depth=615.8, koi_prad=2.26,

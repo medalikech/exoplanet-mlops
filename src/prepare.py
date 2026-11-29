@@ -1,5 +1,6 @@
-import pandas as pd, yaml
+import pandas as pd
 import pandera.pandas as pa
+import yaml
 from sklearn.model_selection import train_test_split
 
 FEATURES = ["koi_period","koi_duration","koi_depth","koi_prad","koi_teq",
