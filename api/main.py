@@ -1,6 +1,8 @@
 import os
 from datetime import UTC, datetime
-
+import numpy as np
+import xgboost as xgb
+from fastapi import HTTPException
 import joblib
 import pandas as pd
 from fastapi import FastAPI
@@ -38,3 +40,28 @@ def predict(c: Candidate):
     proba = float(model.predict_proba(X)[0, 1])
     log_prediction(c.model_dump(), proba)
     return {"is_planet": proba >= 0.5, "probability": round(proba, 4)}
+@app.post("/explain")
+def explain(c: Candidate):
+    est = model[-1]
+    if not isinstance(est, xgb.XGBClassifier):
+        raise HTTPException(status_code=501,
+                            detail="Explanations are implemented for XGBoost models only")
+    X = pd.DataFrame([c.model_dump()])[list(model.feature_names_in_)]
+    Xt = model[:-1].transform(X)                       # same preprocessing as training
+    contribs = est.get_booster().predict(xgb.DMatrix(Xt), pred_contribs=True)[0]
+    values, bias = contribs[:-1], contribs[-1]
+    top = np.argsort(-np.abs(values))[:3]
+    proba = float(model.predict_proba(X)[0, 1])
+    return {
+        "probability": round(proba, 4),
+        "base_value_log_odds": round(float(bias), 3),
+        "top_features": [
+            {
+                "feature": X.columns[i],
+                "input_value": float(X.iloc[0, i]),
+                "contribution_log_odds": round(float(values[i]), 3),
+                "pushes_toward": "planet" if values[i] > 0 else "false positive",
+            }
+            for i in top
+        ],
+    }
