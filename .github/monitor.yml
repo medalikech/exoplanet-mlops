@@ -1,0 +1,25 @@
+name: Monitor
+on:
+  schedule:
+    - cron: "0 6 * * 1"     # every Monday 06:00 UTC
+  workflow_dispatch:        # manual button, useful for the demo
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Get data
+        run: |
+          mkdir -p data/raw
+          curl -L "https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+*+from+cumulative&format=csv" -o data/raw/cumulative.csv
+      - run: python src/prepare.py
+      - run: python src/monitor.py --drift
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drift-report
+          path: reports/*.html
