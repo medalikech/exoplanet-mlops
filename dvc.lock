@@ -9,8 +9,8 @@ stages:
       size: 3695322
     - path: src/prepare.py
       hash: md5
-      md5: 5c5e7d2fd982c3d4f6828a669a463bdb
-      size: 1158
+      md5: 562fafcbb116aa2c2ca040d2e0e05cc9
+      size: 1198
     params:
       params.yaml:
         data:
@@ -26,3 +26,48 @@ stages:
       hash: md5
       md5: 8fc8f7dd88a6f0886ccef78ffc14c9da
       size: 425683
+  train:
+    cmd: python src/train.py
+    deps:
+    - path: data/test.csv
+      hash: md5
+      md5: e0d888e854a67818f153aafd40ac0021
+      size: 106639
+    - path: data/train.csv
+      hash: md5
+      md5: 8fc8f7dd88a6f0886ccef78ffc14c9da
+      size: 425683
+    - path: src/train.py
+      hash: md5
+      md5: fee6355c5fe9f0ce279fc24073646575
+      size: 4058
+    params:
+      params.yaml:
+        train:
+          n_estimators: 300
+          max_depth: 8
+          min_improvement: 0.0
+    outs:
+    - path: models/model.joblib
+      hash: md5
+      md5: 7f8568353c9249e3261ee4281f59be26
+      size: 432295
+    - path: reports/metrics.json
+      hash: md5
+      md5: f321adb2f0ae07e0cb97079094de200e
+      size: 167
+  monitor:
+    cmd: python src/monitor.py
+    deps:
+    - path: data/test.csv
+      hash: md5
+      md5: e0d888e854a67818f153aafd40ac0021
+      size: 106639
+    - path: data/train.csv
+      hash: md5
+      md5: 8fc8f7dd88a6f0886ccef78ffc14c9da
+      size: 425683
+    - path: src/monitor.py
+      hash: md5
+      md5: 1462c4a7e7e1ba20ce832b0bd5877b0f
+      size: 2201

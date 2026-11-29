@@ -1,4 +1,6 @@
 import json
+import shutil
+import tempfile
 
 import joblib
 import mlflow
@@ -16,6 +18,7 @@ from sklearn.preprocessing import StandardScaler
 from xgboost import XGBClassifier
 
 MODEL_NAME = "exoplanet-classifier"
+MODEL_PATH = "models/model.joblib"
 TRACKING_URI = "sqlite:///mlflow.db"
 
 with open("params.yaml") as f:
@@ -74,7 +77,10 @@ for name, model in models.items():
         mlflow.log_metrics(m)
         info = log_model(name, model)
         if m["f1"] > best["f1"]:
-            best = {"name": name, "f1": m["f1"], "model": model, "uri": info.model_uri, "metrics": m}
+            best = {
+                "name": name, "f1": m["f1"], "model": model, "uri": info.model_uri,
+                "metrics": m, "run_id": mlflow.active_run().info.run_id,
+            }
 
 # --- Champion / challenger ---
 champ_f1 = current_champion_f1()
@@ -87,11 +93,16 @@ client.set_model_version_tag(MODEL_NAME, mv.version, "algorithm", best["name"])
 
 if promote:
     client.set_registered_model_alias(MODEL_NAME, "champion", mv.version)
-    joblib.dump(best["model"], "models/model.joblib")
+    joblib.dump(best["model"], MODEL_PATH)
+    client.log_artifact(best["run_id"], MODEL_PATH, artifact_path="joblib")
     print(f"PROMOTED v{mv.version} ({best['name']}, F1={best['f1']:.3f}); previous champion F1={champ_f1}")
 else:
-    print(f"REJECTED challenger {best['name']} F1={best['f1']:.3f} <= champion F1={champ_f1:.3f}; keeping old model")
-
+    champion = client.get_model_version_by_alias(MODEL_NAME, "champion")
+    with tempfile.TemporaryDirectory() as tmp:
+        local = client.download_artifacts(champion.run_id, "joblib/model.joblib", tmp)
+        shutil.copy(local, MODEL_PATH)
+    print(f"REJECTED challenger {best['name']} F1={best['f1']:.3f} <= champion F1={champ_f1:.3f}; "
+          f"restored champion v{champion.version}")
 with open("reports/metrics.json", "w") as f:
     json.dump({"best_model": best["name"], "promoted": bool(promote),
                "version": int(mv.version), **best["metrics"]}, f, indent=2)
