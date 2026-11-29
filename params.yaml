@@ -5,3 +5,4 @@ data:
 train:
   n_estimators: 300
   max_depth: 8
+  min_improvement: 0.0

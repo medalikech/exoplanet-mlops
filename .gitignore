@@ -2,3 +2,6 @@
 mlruns/
 __pycache__/
 models/
+mlflow.db
+mlartifacts/
+logs/
