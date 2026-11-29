@@ -2,7 +2,8 @@ import joblib
 import pandas as pd
 from fastapi.testclient import TestClient
 from sklearn.metrics import f1_score
-
+import os
+os.environ["PREDICTION_LOG"] = "logs/test_predictions.csv"
 from api.main import app
 
 client = TestClient(app)

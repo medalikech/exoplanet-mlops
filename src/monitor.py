@@ -11,15 +11,21 @@ from scipy.stats import ks_2samp
 
 simulate_drift = "--drift" in sys.argv
 ref = pd.read_csv("data/train.csv").drop(columns="target")
-cur = pd.read_csv("data/test.csv").drop(columns="target")
-if simulate_drift:
-    cur["koi_steff"] *= 1.15
-    cur["koi_depth"] *= 0.5
-    cur["koi_model_snr"] *= 0.6
-    cur["koi_duration"] *= 1.3
-    cur["koi_prad"] *= 1.4
-    cur["koi_srad"] *= 1.2
-    cur["koi_insol"] *= 2.0
+live = "--live" in sys.argv
+if live:
+    cur = pd.read_csv("logs/predictions.csv")[ref.columns]
+    if len(cur) < 100:
+        sys.exit(f"Only {len(cur)} logged predictions; need at least 100 for a drift test.")
+else:
+    cur = pd.read_csv("data/test.csv").drop(columns="target")  
+    if simulate_drift:
+            cur["koi_steff"] *= 1.15
+            cur["koi_depth"] *= 0.5
+            cur["koi_model_snr"] *= 0.6
+            cur["koi_duration"] *= 1.3
+            cur["koi_prad"] *= 1.4
+            cur["koi_srad"] *= 1.2
+            cur["koi_insol"] *= 2.0
 
 rows, charts = [], []
 for c in ref.columns:
