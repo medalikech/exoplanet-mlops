@@ -1,0 +1,6 @@
+.venv
+mlruns
+data
+notebooks
+.git
+__pycache__
