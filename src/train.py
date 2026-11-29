@@ -12,7 +12,8 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from xgboost import XGBClassifier
 
-params = yaml.safe_load(open("params.yaml"))["train"]
+with open("params.yaml") as f:
+    params = yaml.safe_load(f)["train"]
 train, test = pd.read_csv("data/train.csv"), pd.read_csv("data/test.csv")
 Xtr, ytr = train.drop(columns="target"), train["target"]
 Xte, yte = test.drop(columns="target"), test["target"]

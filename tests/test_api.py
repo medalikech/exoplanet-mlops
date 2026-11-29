@@ -6,9 +6,11 @@ from sklearn.metrics import f1_score
 from api.main import app
 
 client = TestClient(app)
-SAMPLE = dict(koi_period=9.5, koi_duration=2.9, koi_depth=615.8, koi_prad=2.26,
-              koi_teq=793, koi_insol=93.6, koi_model_snr=35.8,
-              koi_steff=5455, koi_slogg=4.47, koi_srad=0.92, koi_impact=0.15)
+SAMPLE = {
+    "koi_period": 9.5, "koi_duration": 2.9, "koi_depth": 615.8, "koi_prad": 2.26,
+    "koi_teq": 793, "koi_insol": 93.6, "koi_model_snr": 35.8,
+    "koi_steff": 5455, "koi_slogg": 4.47, "koi_srad": 0.92, "koi_impact": 0.15,
+}
 
 def test_health():
     assert client.get("/health").json() == {"status": "ok"}

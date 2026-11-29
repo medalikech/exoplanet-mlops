@@ -1,0 +1,4 @@
+exclude = ["notebooks", ".venv"]
+
+[lint]
+ignore = ["SIM115", "C408", "E401"]

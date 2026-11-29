@@ -7,7 +7,8 @@ FEATURES = ["koi_period","koi_duration","koi_depth","koi_prad","koi_teq",
             "koi_insol","koi_model_snr","koi_steff","koi_slogg","koi_srad","koi_impact"]
 
 def main():
-    p = yaml.safe_load(open("params.yaml"))["data"]
+    with open("params.yaml") as f:
+     p = yaml.safe_load(f)["data"]
     df = pd.read_csv(p["raw_path"])
     df = df[df["koi_disposition"].isin(["CONFIRMED", "FALSE POSITIVE"])]
     df = df[FEATURES + ["koi_disposition"]].dropna()

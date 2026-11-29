@@ -1,6 +1,10 @@
-import sys, io, base64
-import pandas as pd
+import base64
+import io
+import sys
+
 import matplotlib
+import pandas as pd
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from scipy.stats import ks_2samp
@@ -11,6 +15,11 @@ cur = pd.read_csv("data/test.csv").drop(columns="target")
 if simulate_drift:
     cur["koi_steff"] *= 1.15
     cur["koi_depth"] *= 0.5
+    cur["koi_model_snr"] *= 0.6
+    cur["koi_duration"] *= 1.3
+    cur["koi_prad"] *= 1.4
+    cur["koi_srad"] *= 1.2
+    cur["koi_insol"] *= 2.0
 
 rows, charts = [], []
 for c in ref.columns:
@@ -41,6 +50,7 @@ html = f"""<html><body style='font-family:sans-serif'>
 <table border=1 cellpadding=5><tr><th>Feature</th><th>KS stat</th><th>p-value</th><th>Drift</th></tr>{table}</table>
 <h3>Distributions</h3>{imgs}</body></html>"""
 
-out = "reports/drift_report_shifted.html" if simulate_drift else "reports/drift_report_normal.html"
+with open(out, "w", encoding="utf-8") as f:
+    f.write(html)
 open(out, "w", encoding="utf-8").write(html)
 print(f"{share:.0%} of features drifted -> {decision}\nSaved {out}")
