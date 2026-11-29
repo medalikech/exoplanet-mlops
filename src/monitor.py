@@ -29,13 +29,14 @@ else:
 
 rows, charts = [], []
 for c in ref.columns:
-    stat, p = ks_2samp(ref[c], cur[c])
+    r, k = ref[c].dropna(), cur[c].dropna()
+    stat, p = ks_2samp(r, k)
     drifted = p < 0.05
     rows.append((c, stat, p, drifted))
-    lo, hi = ref[c].quantile([0.01, 0.99])
+    lo, hi = r.quantile([0.01, 0.99])
     fig, ax = plt.subplots(figsize=(4, 2.5))
-    ax.hist(ref[c].clip(lo, hi), bins=30, alpha=0.5, density=True, label="reference")
-    ax.hist(cur[c].clip(lo, hi), bins=30, alpha=0.5, density=True, label="current")
+    ax.hist(r.clip(lo, hi), bins=30, alpha=0.5, density=True, label="reference")
+    ax.hist(k.clip(lo, hi), bins=30, alpha=0.5, density=True, label="current")
     ax.set_title(c + ("  [DRIFT]" if drifted else ""), color="red" if drifted else "black")
     ax.legend(fontsize=7)
     buf = io.BytesIO()

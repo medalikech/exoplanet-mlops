@@ -1,8 +1,8 @@
 {
   "best_model": "xgboost",
-  "promoted": false,
-  "version": 2,
-  "accuracy": 0.9287749287749287,
-  "f1": 0.8936170212765957,
-  "roc_auc": 0.974379546057106
+  "promoted": true,
+  "version": 1,
+  "accuracy": 0.9392076502732241,
+  "f1": 0.9029443838604144,
+  "roc_auc": 0.9801471943116661
 }

@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import tempfile
 
@@ -10,19 +11,17 @@ import pandas as pd
 import yaml
 from mlflow import MlflowClient
 from mlflow.exceptions import MlflowException
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
-from sklearn.pipeline import make_pipeline
-from sklearn.preprocessing import StandardScaler
-from xgboost import XGBClassifier
+
+from modeling import build_model
 
 MODEL_NAME = "exoplanet-classifier"
 MODEL_PATH = "models/model.joblib"
-TRACKING_URI = "sqlite:///mlflow.db"
+TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db")
 
 with open("params.yaml") as f:
-    params = yaml.safe_load(f)["train"]
+    cfg = yaml.safe_load(f)
+params = cfg["train"]
 
 train = pd.read_csv("data/train.csv")
 test = pd.read_csv("data/test.csv")
@@ -30,13 +29,11 @@ Xtr, ytr = train.drop(columns="target"), train["target"]
 Xte, yte = test.drop(columns="target"), test["target"]
 
 models = {
-    "logreg": make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)),
-    "random_forest": RandomForestClassifier(
-        n_estimators=params["n_estimators"], max_depth=params["max_depth"], random_state=42
-    ),
-    "xgboost": XGBClassifier(
-        n_estimators=params["n_estimators"], max_depth=4, eval_metric="logloss"
-    ),
+    "logreg": build_model("logreg", {}),
+    "random_forest": build_model(
+        "random_forest",
+        {"n_estimators": params["n_estimators"], "max_depth": params["max_depth"]}),
+    "xgboost": build_model("xgboost", cfg["xgboost"]),
 }
 
 mlflow.set_tracking_uri(TRACKING_URI)
@@ -45,10 +42,13 @@ client = MlflowClient()
 
 
 def log_model(name, model):
-    if name == "xgboost":
-        return mlflow.xgboost.log_model(model, name="model")
+    # every model is now an sklearn Pipeline, so one flavor is enough
     return mlflow.sklearn.log_model(
-        model, name="model", skops_trusted_types=["sklearn.tree._tree.Tree"]
+        model, name="model",
+        skops_trusted_types=["sklearn.tree._tree.Tree",
+                             "xgboost.core.Booster",
+                             "xgboost.sklearn.XGBClassifier",
+                             "numpy.dtype",],
     )
 
 
