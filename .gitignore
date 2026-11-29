@@ -5,3 +5,5 @@ models/
 mlflow.db
 mlartifacts/
 logs/
+data/train.csv
+data/test.csv

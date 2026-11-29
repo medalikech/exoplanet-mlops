@@ -1,16 +1,18 @@
 import json
+
 import joblib
-import yaml
-import pandas as pd
 import mlflow
 import mlflow.sklearn
 import mlflow.xgboost
+import pandas as pd
+import yaml
 from mlflow import MlflowClient
+from mlflow.exceptions import MlflowException
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, f1_score, roc_auc_score
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
-from sklearn.metrics import f1_score, roc_auc_score, accuracy_score
 from xgboost import XGBClassifier
 
 MODEL_NAME = "exoplanet-classifier"
@@ -51,9 +53,9 @@ def current_champion_f1():
     """F1 of the model currently aliased 'champion', or None if there is none yet."""
     try:
         mv = client.get_model_version_by_alias(MODEL_NAME, "champion")
-        return float(mv.tags["f1"])
-    except Exception:
-        return None
+    except MlflowException:
+        return None  # no champion registered yet
+    return float(mv.tags["f1"])
 
 
 best = {"f1": -1}
