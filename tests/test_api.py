@@ -28,7 +28,7 @@ SAMPLE = {
 }
 
 # Adjust to just below the F1 your champion actually reaches (see reports/metrics.json)
-MIN_F1 = 0.70
+MIN_F1 = 0.74
 
 
 def test_health():
