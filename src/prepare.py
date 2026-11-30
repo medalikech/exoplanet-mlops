@@ -16,7 +16,7 @@ def clean(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     df["duration_min"] = (df["tpep_dropoff_datetime"] - df["tpep_pickup_datetime"]).dt.total_seconds() / 60
     df["hour"] = df["tpep_pickup_datetime"].dt.hour
-    df["dayofweek"] = df["tpep_pickup_datetime"].dt.dayofweek
+    df["dayofweek"] = df["tpep_pickup_datetime"].dt.day_of_week
     ok = (df["fare_amount"].between(2.5, 200) & df["trip_distance"].between(0.1, 100)
           & df["duration_min"].between(1, 180))
     df = df[ok]

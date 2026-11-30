@@ -48,23 +48,24 @@ stages:
       size: 4987044
     - path: src/train.py
       hash: md5
-      md5: cee0faf50ef62ef8c74fa6b2ca389d2a
-      size: 4606
+      md5: 951e08f7951eb9b89cb22dff0d18b448
+      size: 5189
     params:
       params.yaml:
         train:
           n_estimators: 300
           max_depth: 8
           min_improvement: 0.0
+          metric: roc_auc
     outs:
     - path: models/model.joblib
       hash: md5
-      md5: a1c97e4c0b7df9b6ac9c5a9bc0551556
-      size: 7072066
+      md5: aa469388e0e895cb75423e48373d27cc
+      size: 482752
     - path: reports/metrics.json
       hash: md5
-      md5: 656fdbacb1cdf808c24ee1d9872fa6c1
-      size: 224
+      md5: 09dc0eaceb7be7beb15f153e0af495c6
+      size: 414
   monitor:
     cmd: python src/monitor.py
     deps:

@@ -29,6 +29,7 @@ os.makedirs("reports", exist_ok=True)
 with open("params.yaml") as f:
     cfg = yaml.safe_load(f)
 params = cfg["train"]
+METRIC = params.get("metric", "roc_auc")   # metric used to rank models and promote
 cycle = cfg.get("data", {}).get("cycle")
 
 train = pd.read_csv("data/train.csv")
@@ -51,10 +52,19 @@ client = MlflowClient()
 
 
 def log_model(model):
-    # every model is an sklearn Pipeline, so one flavor is enough
     return mlflow.sklearn.log_model(
         model, name="model", skops_trusted_types=TRUSTED_TYPES
     )
+
+
+def score_all(model):
+    pred = model.predict(Xte)
+    proba = model.predict_proba(Xte)[:, 1]
+    return {
+        "accuracy": accuracy_score(yte, pred),
+        "f1": f1_score(yte, pred),
+        "roc_auc": roc_auc_score(yte, proba),
+    }
 
 
 def load_champion():
@@ -62,34 +72,33 @@ def load_champion():
     try:
         mv = client.get_model_version_by_alias(MODEL_NAME, "champion")
     except MlflowException:
-        return None, None  # no champion registered yet
+        return None, None
     with tempfile.TemporaryDirectory() as tmp:
         local = client.download_artifacts(mv.run_id, "joblib/model.joblib", tmp)
         return joblib.load(local), mv
 
 
 # --- Train challengers ---
-best = {"f1": -1}
+baseline = max(yte.mean(), 1 - yte.mean())
+print(f"Trivial baseline accuracy: {baseline:.3f}")
+
+best = {"score": -1}
 for name, model in models.items():
     with mlflow.start_run(run_name=name):
         model.fit(Xtr, ytr)
-        pred = model.predict(Xte)
-        proba = model.predict_proba(Xte)[:, 1]
-        m = {
-            "accuracy": accuracy_score(yte, pred),
-            "f1": f1_score(yte, pred),
-            "roc_auc": roc_auc_score(yte, proba),
-        }
+        m = score_all(model)
         mlflow.log_param("model", name)
         mlflow.log_param("cycle", cycle)
         mlflow.log_param("train_rows", len(train))
-        mlflow.log_params(params)
+        mlflow.log_param("selection_metric", METRIC)
+        mlflow.log_params({k: v for k, v in params.items() if k != "metric"})
         mlflow.log_metrics(m)
         info = log_model(model)
-        if m["f1"] > best["f1"]:
+        print(f"{name}: " + ", ".join(f"{k}={v:.3f}" for k, v in m.items()))
+        if m[METRIC] > best["score"]:
             best = {
                 "name": name,
-                "f1": m["f1"],
+                "score": m[METRIC],
                 "model": model,
                 "uri": info.model_uri,
                 "metrics": m,
@@ -98,16 +107,19 @@ for name, model in models.items():
 
 # --- Champion / challenger on the SAME (newest) test set ---
 champion_model, champ_mv = load_champion()
-champ_f1 = None
-if champion_model is not None:
-    champ_f1 = float(f1_score(yte, champion_model.predict(Xte)))
-    print(f"Current champion (v{champ_mv.version}) scores F1={champ_f1:.3f} on the NEW data")
+champ_metrics = score_all(champion_model) if champion_model is not None else None
+champ_score = champ_metrics[METRIC] if champ_metrics else None
+if champ_metrics:
+    print(
+        f"Current champion (v{champ_mv.version}) on the NEW data: "
+        + ", ".join(f"{k}={v:.3f}" for k, v in champ_metrics.items())
+    )
 
 margin = params.get("min_improvement", 0.0)
-promote = champ_f1 is None or best["f1"] > champ_f1 + margin
+promote = champ_score is None or best["score"] > champ_score + margin
 
 mv = mlflow.register_model(best["uri"], MODEL_NAME)
-client.set_model_version_tag(MODEL_NAME, mv.version, "f1", str(best["f1"]))
+client.set_model_version_tag(MODEL_NAME, mv.version, METRIC, str(best["score"]))
 client.set_model_version_tag(MODEL_NAME, mv.version, "algorithm", best["name"])
 client.set_model_version_tag(MODEL_NAME, mv.version, "cycle", str(cycle))
 
@@ -116,24 +128,26 @@ if promote:
     joblib.dump(best["model"], MODEL_PATH)
     client.log_artifact(best["run_id"], MODEL_PATH, artifact_path="joblib")
     print(
-        f"PROMOTED v{mv.version} ({best['name']}, F1={best['f1']:.3f}); "
-        f"previous champion F1={champ_f1}"
+        f"PROMOTED v{mv.version} ({best['name']}, {METRIC}={best['score']:.3f}); "
+        f"previous champion {METRIC}={champ_score}"
     )
 else:
     joblib.dump(champion_model, MODEL_PATH)
     print(
-        f"REJECTED challenger {best['name']} F1={best['f1']:.3f} <= "
-        f"champion F1={champ_f1:.3f}; restored champion v{champ_mv.version}"
+        f"REJECTED challenger {best['name']} {METRIC}={best['score']:.3f} <= "
+        f"champion {METRIC}={champ_score:.3f}; restored champion v{champ_mv.version}"
     )
 
 with open("reports/metrics.json", "w") as f:
     json.dump(
         {
             "cycle": cycle,
+            "selection_metric": METRIC,
             "best_model": best["name"],
             "promoted": bool(promote),
             "version": int(mv.version),
-            "champion_f1_on_new_data": champ_f1,
+            "trivial_baseline_accuracy": float(baseline),
+            "champion_metrics_on_new_data": champ_metrics,
             **best["metrics"],
         },
         f,
