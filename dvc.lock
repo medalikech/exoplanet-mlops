@@ -64,8 +64,8 @@ stages:
       size: 502608
     - path: reports/metrics.json
       hash: md5
-      md5: 4ff83aff40f42abc3ee7c242a5cb1649
-      size: 308
+      md5: 472686c1cd5b4a599b95bdd0a0b76cb7
+      size: 413
   monitor:
     cmd: python src/monitor.py
     deps:
