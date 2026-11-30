@@ -3,7 +3,7 @@
   "selection_metric": "roc_auc",
   "best_model": "xgboost",
   "promoted": false,
-  "version": 2,
+  "version": 3,
   "trivial_baseline_accuracy": 0.7858409770435312,
   "champion_metrics_on_new_data": {
     "accuracy": 0.7858916535752293,
