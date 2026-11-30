@@ -1,0 +1,16 @@
+{
+  "cycle": 2,
+  "selection_metric": "roc_auc",
+  "best_model": "xgboost",
+  "promoted": false,
+  "version": 5,
+  "trivial_baseline_accuracy": 0.7858409770435312,
+  "champion_metrics_on_new_data": {
+    "accuracy": 0.7858916535752293,
+    "f1": 0.879817949082634,
+    "roc_auc": 0.6331506364269304
+  },
+  "accuracy": 0.7858916535752293,
+  "f1": 0.879817949082634,
+  "roc_auc": 0.6331506364269304
+}
