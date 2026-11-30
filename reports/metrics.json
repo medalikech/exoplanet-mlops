@@ -1,16 +1,16 @@
 {
-  "cycle": 1,
+  "cycle": 2,
   "selection_metric": "roc_auc",
   "best_model": "xgboost",
   "promoted": true,
   "version": 2,
-  "trivial_baseline_accuracy": 0.7555510596327956,
+  "trivial_baseline_accuracy": 0.7533623217716655,
   "champion_metrics_on_new_data": {
-    "accuracy": 0.7604572353446968,
-    "f1": 0.8631292988844576,
-    "roc_auc": 0.6091135310452249
+    "accuracy": 0.7585701284255233,
+    "f1": 0.861397346956547,
+    "roc_auc": 0.6154357463037717
   },
-  "accuracy": 0.7588387031510798,
-  "f1": 0.8617730619817939,
-  "roc_auc": 0.6142446784040978
+  "accuracy": 0.7581150773586813,
+  "f1": 0.8614538082826527,
+  "roc_auc": 0.6207917000310943
 }
