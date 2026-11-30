@@ -4,7 +4,7 @@ import urllib.request
 import pandas as pd
 
 URL = "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_{ym}.parquet"
-MONTHS = ["2023-01", "2023-02", "2023-03", "2023-04"]   # see the note on drift below
+MONTHS = ["2019-06", "2021-06", "2022-06", "2023-06"]   # see the note on drift below
 N = 100_000
 COLS = ["tpep_pickup_datetime", "tpep_dropoff_datetime", "passenger_count", "trip_distance",
         "RatecodeID", "PULocationID", "DOLocationID", "payment_type",

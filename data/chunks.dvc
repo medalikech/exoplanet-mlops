@@ -1,6 +1,6 @@
 outs:
-- md5: 27986ad417234c4f3c0f48c655cafcc1.dir
-  size: 10350160
+- md5: cede0d0fa09cfae4b622711a5d7d3f26.dir
+  size: 10294410
   nfiles: 4
   hash: md5
   path: chunks
