@@ -29,3 +29,17 @@ def test_model_quality_threshold():
     test = pd.read_csv("data/test.csv")
     model = joblib.load("models/model.joblib")
     assert f1_score(test["target"], model.predict(test.drop(columns="target"))) > 0.80
+    
+def test_predict_missing_field():
+    bad = {k: v for k, v in SAMPLE.items() if k != "koi_teq"}
+    assert client.post("/predict", json=bad).status_code == 422
+
+
+def test_explain():
+    r = client.post("/explain", json=SAMPLE)
+    if r.status_code == 501:
+        pytest.skip("champion is not an XGBoost model")
+    body = r.json()
+    assert r.status_code == 200
+    assert len(body["top_features"]) == 3
+    assert 0 <= body["probability"] <= 1
