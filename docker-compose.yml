@@ -13,7 +13,7 @@ services:
   api:
     build: .
     ports:
-      - "8000:8000"
+      - "8001:8000"
     environment:
       PREDICTION_LOG: /app/logs/predictions.csv
     volumes:
@@ -30,6 +30,7 @@ services:
       - "8501:8501"
     environment:
       API_URL: http://api:8000
+      API_PUBLIC_URL: http://localhost:8001
       MLFLOW_URL: http://localhost:5000
     volumes:
       - ./reports:/app/reports:ro

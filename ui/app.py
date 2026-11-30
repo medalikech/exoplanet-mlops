@@ -10,6 +10,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 
 API_URL = os.getenv("API_URL", "http://localhost:8000")
+API_PUBLIC_URL = os.getenv("API_PUBLIC_URL", API_URL)
 MLFLOW_URL = os.getenv("MLFLOW_URL", "http://localhost:5000")
 REPORTS = Path("reports")
 CHUNKS = Path("data/chunks")
@@ -68,7 +69,7 @@ st.sidebar.title("🚕 Taxi Tip MLOps")
 st.sidebar.caption("Predict whether a card trip is tipped at least 20%.")
 st.sidebar.markdown("**API:** " + ("🟢 online" if api_health() else "🔴 offline"))
 st.sidebar.link_button("MLflow experiments", MLFLOW_URL)
-st.sidebar.link_button("API docs", f"{API_URL}/docs")
+st.sidebar.link_button("API docs", f"{API_PUBLIC_URL}/docs")
 
 cycles = load_cycles()
 tab_over, tab_cycles, tab_drift, tab_data, tab_pred = st.tabs(
