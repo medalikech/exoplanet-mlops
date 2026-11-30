@@ -49,7 +49,13 @@ models = {
 mlflow.set_tracking_uri(TRACKING_URI)
 mlflow.set_experiment("tip-classifier")
 client = MlflowClient()
-
+if cycle == 1:
+    # a new project history starts at cycle 1: drop any stale registry entries
+    try:
+        client.delete_registered_model(MODEL_NAME)
+        print("Cycle 1: cleared previous registry history")
+    except MlflowException:
+        pass
 
 def log_model(model):
     return mlflow.sklearn.log_model(

@@ -1,11 +1,8 @@
 {
-  "cycle": 4,
-  "drift_share": 0.18181818181818182,
+  "cycle": 1,
+  "drift_share": 0.0,
   "retrain": false,
-  "tip_rate_reference": 0.7784847533071932,
-  "tip_rate_new": 0.7487860148915506,
-  "drifted_features": [
-    "fare_amount",
-    "extra"
-  ]
+  "tip_rate_reference": 0.7633781801628649,
+  "tip_rate_new": 0.7633729869709477,
+  "drifted_features": []
 }
