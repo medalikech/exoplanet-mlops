@@ -22,6 +22,20 @@ services:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 10s
       retries: 5
+  ui:
+    build:
+      context: .
+      dockerfile: Dockerfile.ui
+    ports:
+      - "8501:8501"
+    environment:
+      API_URL: http://api:8000
+      MLFLOW_URL: http://localhost:5000
+    volumes:
+      - ./reports:/app/reports:ro
+      - ./data/chunks:/app/data/chunks:ro
+    depends_on:
+      - api
 
 volumes:
   mlflow-data:

@@ -18,8 +18,12 @@ jobs:
         with:
           path: data/chunks
           key: chunks-${{ hashFiles('src/make_chunks.py') }}
-      - name: Build data chunks from NYC TLC (skipped when cached)
-        run: test -f data/chunks/chunk_4.parquet || python src/make_chunks.py
+      - name: Pull data from DagsHub
+        run: |
+          dvc remote modify origin --local auth basic
+          dvc remote modify origin --local user ${{ secrets.DAGSHUB_USER }}
+          dvc remote modify origin --local password ${{ secrets.DAGSHUB_TOKEN }}
+          dvc pull data/chunks.dvc -r origin
       - run: python src/prepare.py
       - run: python src/train.py
       - run: pytest -q --cov=api --cov=modeling --cov=prepare --cov-report=term-missing --cov-fail-under=75
