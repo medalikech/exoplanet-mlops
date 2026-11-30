@@ -3,44 +3,53 @@ stages:
   prepare:
     cmd: python src/prepare.py
     deps:
-    - path: data/raw/cumulative.csv
+    - path: data/chunks
       hash: md5
-      md5: 871318df3ee31648eee1f976365f28d2
-      size: 3695322
+      md5: 27986ad417234c4f3c0f48c655cafcc1.dir
+      size: 10350160
+      nfiles: 4
     - path: src/prepare.py
       hash: md5
-      md5: 80da2ccb2e932434e4a22a1ab0cc6c8c
-      size: 1352
+      md5: d64698423247a520d2844ba471a2f161
+      size: 2138
     params:
       params.yaml:
         data:
-          raw_path: data/raw/cumulative.csv
+          cycle: 1
           test_size: 0.2
           seed: 42
     outs:
+    - path: data/current.csv
+      hash: md5
+      md5: 849b5949dffa17351014f02a7aab16c6
+      size: 6233006
+    - path: data/reference.csv
+      hash: md5
+      md5: b7528cae5e3fb419781d3af79d246867
+      size: 4987044
     - path: data/test.csv
       hash: md5
-      md5: 6a6cc5c6f67d52e0f935d04dff4d3f4c
-      size: 108090
+      md5: f3a373f82abf8ca2f2890e071c3afa7f
+      size: 1246096
     - path: data/train.csv
       hash: md5
-      md5: 3b5ab9f27dcfabcbd30f0c7387dc6a82
-      size: 433175
+      md5: b7528cae5e3fb419781d3af79d246867
+      size: 4987044
   train:
     cmd: python src/train.py
     deps:
     - path: data/test.csv
       hash: md5
-      md5: 6a6cc5c6f67d52e0f935d04dff4d3f4c
-      size: 108090
+      md5: f3a373f82abf8ca2f2890e071c3afa7f
+      size: 1246096
     - path: data/train.csv
       hash: md5
-      md5: 3b5ab9f27dcfabcbd30f0c7387dc6a82
-      size: 433175
+      md5: b7528cae5e3fb419781d3af79d246867
+      size: 4987044
     - path: src/train.py
       hash: md5
-      md5: 18e974d220a946812bed75f604ea3f04
-      size: 3965
+      md5: cee0faf50ef62ef8c74fa6b2ca389d2a
+      size: 4606
     params:
       params.yaml:
         train:
@@ -50,24 +59,39 @@ stages:
     outs:
     - path: models/model.joblib
       hash: md5
-      md5: eaf98d6b9ce3937483ff85e60a5eeaed
-      size: 441409
+      md5: a1c97e4c0b7df9b6ac9c5a9bc0551556
+      size: 7072066
     - path: reports/metrics.json
       hash: md5
-      md5: 508d06b1f37d5a3dc68f95af028c1262
-      size: 167
+      md5: 656fdbacb1cdf808c24ee1d9872fa6c1
+      size: 224
   monitor:
     cmd: python src/monitor.py
     deps:
-    - path: data/test.csv
+    - path: data/current.csv
       hash: md5
-      md5: 6a6cc5c6f67d52e0f935d04dff4d3f4c
-      size: 108090
-    - path: data/train.csv
+      md5: 849b5949dffa17351014f02a7aab16c6
+      size: 6233006
+    - path: data/reference.csv
       hash: md5
-      md5: 3b5ab9f27dcfabcbd30f0c7387dc6a82
-      size: 433175
+      md5: b7528cae5e3fb419781d3af79d246867
+      size: 4987044
     - path: src/monitor.py
       hash: md5
-      md5: 007d79b9a12791fa0f6051eaf74fdefb
-      size: 2511
+      md5: a018d2e9adfb355393df3e59eead9ff8
+      size: 2614
+    params:
+      params.yaml:
+        data.cycle: 1
+        monitor:
+          ks_threshold: 0.1
+          feature_share: 0.3
+    outs:
+    - path: reports/drift.json
+      hash: md5
+      md5: cbc13a2b30f0a3ebad590e612538194a
+      size: 173
+    - path: reports/drift_report.html
+      hash: md5
+      md5: 8d2a7061b776a11872c980e0bb1e1c5d
+      size: 122629

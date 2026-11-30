@@ -1,8 +1,10 @@
 {
-  "best_model": "xgboost",
+  "cycle": 1,
+  "best_model": "random_forest",
   "promoted": true,
   "version": 1,
-  "accuracy": 0.9392076502732241,
-  "f1": 0.9029443838604144,
-  "roc_auc": 0.9801471943116661
+  "champion_f1_on_new_data": null,
+  "accuracy": 0.7604572353446968,
+  "f1": 0.8631292988844576,
+  "roc_auc": 0.6091135310452249
 }

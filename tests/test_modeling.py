@@ -33,23 +33,21 @@ def test_pipeline_uses_only_library_classes():
         assert type(step).__module__.split(".")[0] in {"sklearn", "xgboost"}
 
 
-def test_clean_keeps_only_confirmed_and_false_positive():
+def test_clean_builds_target_and_features():
+    t0 = pd.Timestamp("2023-01-02 18:00")
     df = pd.DataFrame({
-        "koi_disposition": ["CONFIRMED", "FALSE POSITIVE", "CANDIDATE"],
-        **{c: [1.0, 2.0, 3.0] for c in FEATURES},
+        "tpep_pickup_datetime": [t0] * 3,
+        "tpep_dropoff_datetime": [t0 + pd.Timedelta(minutes=15)] * 3,
+        "passenger_count": [1, 2, 1], "trip_distance": [3.0, 2.0, 0.0],
+        "RatecodeID": [1, 1, 1], "PULocationID": [1, 2, 3], "DOLocationID": [4, 5, 6],
+        "payment_type": [1, 1, 1], "fare_amount": [10.0] * 3,
+        "extra": [0.5] * 3, "tolls_amount": [0.0] * 3, "tip_amount": [3.0, 0.5, 5.0],
     })
     out = clean(df)
-    assert len(out) == 2
-    assert set(out["target"]) == {0, 1}
+    assert len(out) == 2                      # the zero-distance trip is removed
+    assert list(out["target"]) == [1, 0]
+    assert list(out.columns) == FEATURES + ["target"]
     SCHEMA.validate(out)
-
-
-def test_clean_drops_rows_without_any_measurement():
-    df = pd.DataFrame({
-        "koi_disposition": ["CONFIRMED", "CONFIRMED"],
-        **{c: [1.0, None] for c in FEATURES},
-    })
-    assert len(clean(df)) == 1
 
 
 @pytest.mark.skipif(not os.path.exists("data/train.csv"), reason="run prepare first")

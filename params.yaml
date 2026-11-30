@@ -1,7 +1,10 @@
 data:
-  raw_path: data/raw/cumulative.csv
+  cycle: 1
   test_size: 0.2
   seed: 42
+monitor:
+  ks_threshold: 0.1
+  feature_share: 0.3
 train:
   n_estimators: 300
   max_depth: 8

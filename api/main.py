@@ -1,11 +1,11 @@
 import os
 from datetime import UTC, datetime
-import numpy as np
-import xgboost as xgb
-from fastapi import HTTPException
+
 import joblib
+import numpy as np
 import pandas as pd
-from fastapi import FastAPI
+import xgboost as xgb
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 LOG_PATH = os.getenv("PREDICTION_LOG", "logs/predictions.csv")
@@ -17,17 +17,17 @@ def log_prediction(row: dict, proba: float):
                             "timestamp": datetime.now(UTC).isoformat()}])
     record.to_csv(LOG_PATH, mode="a", header=not os.path.exists(LOG_PATH), index=False)
 class Candidate(BaseModel):
-    koi_period: float = Field(gt=0)
-    koi_duration: float = Field(gt=0)
-    koi_depth: float
-    koi_prad: float
-    koi_teq: float
-    koi_insol: float
-    koi_model_snr: float
-    koi_steff: float
-    koi_slogg: float
-    koi_srad: float
-    koi_impact: float
+    trip_distance: float = Field(gt=0, lt=100)
+    passenger_count: float = Field(ge=0, le=9)
+    fare_amount: float = Field(gt=0)
+    extra: float = Field(ge=0)
+    tolls_amount: float = Field(ge=0)
+    RatecodeID: float = Field(ge=1, le=6)
+    PULocationID: int = Field(ge=1, le=265)
+    DOLocationID: int = Field(ge=1, le=265)
+    hour: int = Field(ge=0, le=23)
+    dayofweek: int = Field(ge=0, le=6)
+    duration_min: float = Field(gt=0)
 
 @app.get("/health")
 def health():
@@ -39,7 +39,7 @@ def predict(c: Candidate):
     X = X[list(model.feature_names_in_)]
     proba = float(model.predict_proba(X)[0, 1])
     log_prediction(c.model_dump(), proba)
-    return {"is_planet": proba >= 0.5, "probability": round(proba, 4)}
+    return {"high_tip": proba >= 0.5, "probability": round(proba, 4)}
 @app.post("/explain")
 def explain(c: Candidate):
     est = model[-1]

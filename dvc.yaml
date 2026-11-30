@@ -1,14 +1,9 @@
 stages:
   prepare:
     cmd: python src/prepare.py
-    deps:
-      - src/prepare.py
-      - data/raw/cumulative.csv
-    params:
-      - data
-    outs:
-      - data/train.csv
-      - data/test.csv
+    deps: [src/prepare.py, data/chunks]
+    params: [data]
+    outs: [data/train.csv, data/test.csv, data/reference.csv, data/current.csv]
   train:
     cmd: python src/train.py
     deps:
@@ -25,7 +20,10 @@ stages:
           cache: false
   monitor:
     cmd: python src/monitor.py
-    deps:
-      - src/monitor.py
-      - data/train.csv
-      - data/test.csv
+    deps: [src/monitor.py, data/reference.csv, data/current.csv]
+    params: [data.cycle, monitor]
+    outs:
+      - reports/drift.json:
+          cache: false
+      - reports/drift_report.html:
+          cache: false
