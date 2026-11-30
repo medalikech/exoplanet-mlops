@@ -1,0 +1,8 @@
+{
+  "cycle": 3,
+  "drift_share": 0.0,
+  "retrain": false,
+  "tip_rate_reference": 0.7746000405022276,
+  "tip_rate_new": 0.7862686022094403,
+  "drifted_features": []
+}
