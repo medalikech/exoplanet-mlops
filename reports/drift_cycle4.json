@@ -7,5 +7,18 @@
   "drifted_features": [
     "fare_amount",
     "extra"
-  ]
+  ],
+  "ks": {
+    "trip_distance": 0.028254308056556487,
+    "passenger_count": 0.02699964064173399,
+    "fare_amount": 0.2557823190603241,
+    "extra": 0.2091657816949457,
+    "tolls_amount": 0.0420631574617325,
+    "RatecodeID": 0.015537378049238493,
+    "PULocationID": 0.01981930222844508,
+    "DOLocationID": 0.007990428750133782,
+    "hour": 0.02110630351373144,
+    "dayofweek": 0.041734909228849315,
+    "duration_min": 0.05270341411347257
+  }
 }

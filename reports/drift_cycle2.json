@@ -4,5 +4,18 @@
   "retrain": false,
   "tip_rate_reference": 0.7633729869709477,
   "tip_rate_new": 0.7858489418632936,
-  "drifted_features": []
+  "drifted_features": [],
+  "ks": {
+    "trip_distance": 0.037863432540557795,
+    "passenger_count": 0.02863292431261366,
+    "fare_amount": 0.038073308589450905,
+    "extra": 0.057282492448222255,
+    "tolls_amount": 0.04159316218995068,
+    "RatecodeID": 0.007081565283934221,
+    "PULocationID": 0.03486110734631953,
+    "DOLocationID": 0.03499096558327086,
+    "hour": 0.06354348330156043,
+    "dayofweek": 0.05265795800036094,
+    "duration_min": 0.06029659184308589
+  }
 }

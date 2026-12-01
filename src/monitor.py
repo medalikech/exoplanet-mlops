@@ -43,7 +43,8 @@ decision = "DRIFT DETECTED -> retrain recommended" if retrain else "No significa
 
 summary = {"cycle": cycle, "drift_share": share, "retrain": retrain,
            "tip_rate_reference": float(tip_ref), "tip_rate_new": float(tip_cur),
-           "drifted_features": [c for c, _, d in rows if d]}
+           "drifted_features": [c for c, _, d in rows if d],
+           "ks": {c: s for c, s, _ in rows}}
 with open("reports/drift.json", "w") as f:
     json.dump(summary, f, indent=2)
 

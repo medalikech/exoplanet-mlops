@@ -60,7 +60,7 @@ def explain(c: Candidate):
                 "feature": X.columns[i],
                 "input_value": float(X.iloc[0, i]),
                 "contribution_log_odds": round(float(values[i]), 3),
-                "pushes_toward": "planet" if values[i] > 0 else "false positive",
+                "pushes_toward": "higher tip" if values[i] > 0 else "lower tip",
             }
             for i in top
         ],
