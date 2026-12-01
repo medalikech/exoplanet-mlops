@@ -65,3 +65,11 @@ def explain(c: Candidate):
             for i in top
         ],
     }
+import json
+from pathlib import Path
+
+
+@app.get("/model-info")
+def model_info():
+    p = Path("models/model_info.json")
+    return json.loads(p.read_text()) if p.exists() else {"version": "unknown"}

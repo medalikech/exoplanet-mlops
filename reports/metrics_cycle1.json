@@ -4,6 +4,7 @@
   "best_model": "xgboost",
   "promoted": true,
   "version": 1,
+  "win_rate": null,
   "trivial_baseline_accuracy": 0.7633522152538944,
   "champion_metrics_on_new_data": null,
   "accuracy": 0.7638074044102772,

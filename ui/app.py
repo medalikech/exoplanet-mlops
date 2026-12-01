@@ -153,6 +153,15 @@ st.sidebar.link_button("API documentation", f"{API_PUBLIC_URL}/docs")
 tab_home, tab_cycles, tab_drift, tab_data, tab_try, tab_help = st.tabs(
     ["🏠 Home", "🔁 Cycles", "🌊 Drift", "📊 Data", "🎯 Try it", "❓ Help"]
 )
+def deployed_model():
+    try:
+        return httpx.get(f"{API_URL}/model-info", timeout=2).json()
+    except (httpx.HTTPError, ValueError):
+        return None
+
+info = deployed_model()
+if info and info.get("version") != "unknown":
+    st.sidebar.markdown(f"**Deployed model:** v{info['version']} ({info.get('algorithm')})")
 
 # ---------- home ----------
 with tab_home:

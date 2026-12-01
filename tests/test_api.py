@@ -72,3 +72,8 @@ def test_model_quality_threshold():
     model = joblib.load("models/model.joblib")
     proba = model.predict_proba(test.drop(columns="target"))[:, 1]
     assert roc_auc_score(test["target"], proba) > MIN_AUC
+
+
+def test_model_info():
+    r = client.get("/model-info")
+    assert r.status_code == 200 and "version" in r.json()

@@ -1,10 +1,12 @@
 import json
 import os
 import tempfile
+from datetime import UTC, datetime
 
 import joblib
 import mlflow
 import mlflow.sklearn
+import numpy as np
 import pandas as pd
 import yaml
 from mlflow import MlflowClient
@@ -62,7 +64,19 @@ def log_model(model):
         model, name="model", skops_trusted_types=TRUSTED_TYPES
     )
 
-
+def win_rate(y, p_new, p_old, n=200, seed=0):
+    """Share of bootstrap resamples of the test set where the new model has the higher AUC."""
+    rng = np.random.default_rng(seed)
+    y = np.asarray(y)
+    idx = np.arange(len(y))
+    wins = valid = 0
+    for _ in range(n):
+        s = rng.choice(idx, len(idx))
+        if y[s].min() == y[s].max():
+            continue
+        valid += 1
+        wins += roc_auc_score(y[s], p_new[s]) > roc_auc_score(y[s], p_old[s])
+    return wins / max(valid, 1)
 def score_all(model):
     pred = model.predict(Xte)
     proba = model.predict_proba(Xte)[:, 1]
@@ -122,7 +136,14 @@ if champ_metrics:
     )
 
 margin = params.get("min_improvement", 0.0)
-promote = champ_score is None or best["score"] > champ_score + margin
+win = None
+if champion_model is None:
+    promote = True
+else:
+    win = win_rate(yte, best["model"].predict_proba(Xte)[:, 1],
+                   champion_model.predict_proba(Xte)[:, 1])
+    promote = best["score"] > champ_score + margin and win >= params.get("min_win_rate", 0.95)
+    print(f"Challenger beats champion in {win:.0%} of bootstrap resamples")
 
 mv = mlflow.register_model(best["uri"], MODEL_NAME)
 client.set_model_version_tag(MODEL_NAME, mv.version, METRIC, str(best["score"]))
@@ -152,6 +173,7 @@ with open("reports/metrics.json", "w") as f:
             "best_model": best["name"],
             "promoted": bool(promote),
             "version": int(mv.version),
+            "win_rate": win,
             "trivial_baseline_accuracy": float(baseline),
             "champion_metrics_on_new_data": champ_metrics,
             **best["metrics"],
@@ -159,3 +181,11 @@ with open("reports/metrics.json", "w") as f:
         f,
         indent=2,
     )
+if promote:
+    served = {"version": int(mv.version), "algorithm": best["name"], "metric_value": best["score"]}
+else:
+    served = {"version": int(champ_mv.version), "algorithm": champ_mv.tags.get("algorithm"),
+              "metric_value": float(champ_mv.tags[METRIC])}
+with open("models/model_info.json", "w") as f:
+    json.dump({**served, "metric_name": METRIC, "checked_in_cycle": cycle,
+               "updated_at": datetime.now(UTC).isoformat()}, f, indent=2)
