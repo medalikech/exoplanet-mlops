@@ -5,6 +5,7 @@
   "promoted": true,
   "version": 4,
   "win_rate": 0.99,
+  "champion_drop": 0.027900062657655766,
   "trivial_baseline_accuracy": 0.7487607486090035,
   "champion_metrics_on_new_data": {
     "accuracy": 0.7518462316641376,

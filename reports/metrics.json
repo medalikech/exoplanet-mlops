@@ -1,18 +1,18 @@
 {
-  "cycle": 3,
+  "cycle": 4,
   "selection_metric": "roc_auc",
   "best_model": "xgboost",
   "promoted": true,
-  "version": 3,
-  "win_rate": 1.0,
-  "champion_drop": 0.005178309938690617,
-  "trivial_baseline_accuracy": 0.7862649624670318,
+  "version": 4,
+  "win_rate": 0.99,
+  "champion_drop": 0.027900062657655766,
+  "trivial_baseline_accuracy": 0.7487607486090035,
   "champion_metrics_on_new_data": {
-    "accuracy": 0.7873808074660175,
-    "f1": 0.8805902124992878,
-    "roc_auc": 0.6279723264882398
+    "accuracy": 0.7518462316641376,
+    "f1": 0.8569929458403778,
+    "roc_auc": 0.6049591357543316
   },
-  "accuracy": 0.7888009738283628,
-  "f1": 0.8814215742111858,
-  "roc_auc": 0.6328591984119873
+  "accuracy": 0.7535154274152757,
+  "f1": 0.8584705643170398,
+  "roc_auc": 0.610051748552539
 }
