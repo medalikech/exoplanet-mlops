@@ -1,127 +1,154 @@
-# Exoplanet Candidate Classifier: an End-to-End MLOps Project
+# Taxi Tip MLOps: continuous training on monthly data
 
-Classifies signals detected by NASA's Kepler telescope as **confirmed planets** or
-**false positives**, so astronomers can prioritize which candidates to verify first.
+![CI](https://github.com/medalikech/taxi-tip-mlops/actions/workflows/ci.yml/badge.svg)
 
-![CI](https://github.com/<your-username>/exoplanet-mlops/actions/workflows/ci.yml/badge.svg)
+A machine-learning system that predicts whether a card-paying NYC taxi passenger tips
+**20% or more**, and keeps itself up to date as new monthly data arrives. The model is
+deliberately simple. The project is about the lifecycle around it: data versioning, automated
+retraining, safe model release, drift monitoring, serving and testing.
 
-## 1. Problem and business value
-Kepler produced thousands of planet candidates, and confirming each one is slow and
-expensive. A model that ranks candidates by their probability of being real lets
-researchers spend telescope time where it matters most.
+![Dashboard](docs/dashboard_home.png)
 
-- **Task:** binary classification (`CONFIRMED` vs `FALSE POSITIVE`)
-- **Data:** NASA Exoplanet Archive, Kepler Cumulative KOI table (~<N> usable rows)
-- **Success metric:** F1-score (classes are imbalanced), plus ROC-AUC
+## 1. Problem and data
 
-## 2. Architecture
+- **Task:** binary classification, `tip_amount >= 20% of fare_amount`, for credit-card trips
+  (cash tips are not recorded).
+- **Data:** NYC TLC yellow-taxi trip records, four months (June 2019, 2021, 2022, 2023),
+  100,000 sampled card trips each, 400,000 rows in total. Each month is one **cycle**.
+- **Features (11):** distance, passenger count, fare, extra charges, tolls, rate code,
+  pickup and dropoff zone, hour, day of week, trip duration.
+- **Metric:** ROC-AUC, because about 76% of trips are positive, so accuracy and F1 look
+  good even for a model that always answers "high tip".
+
+## 2. How a cycle works
 
 ```mermaid
 flowchart LR
-    A[Raw data<br/>DVC] --> B[Validation + Prepare<br/>pandera]
-    B --> C[Train 3 models<br/>MLflow tracking]
-    C --> D[Best model<br/>model.joblib]
-    D --> E[Docker image]
-    E --> F[FastAPI service]
-    F --> G[Prediction logs]
-    G --> H[Drift detection<br/>KS test / Evidently]
-    H -- drift above 30% --> C
-    I[GitHub Actions<br/>lint, test, train, build] -.-> C
-    I -.-> E
+    A[New month of trips] --> B[Version data<br/>DVC]
+    B --> C[Drift check<br/>KS test per feature]
+    B --> D[Score live champion<br/>on the new data]
+    D --> E[Train 3 challengers<br/>MLflow tracking]
+    E --> F{Reliably better?<br/>bootstrap gate}
+    F -- yes --> G[Promote to champion<br/>MLflow registry]
+    F -- no --> H[Keep current champion]
+    G --> I[API + Docker]
+    H --> I
+    I --> J[Dashboard]
+    I -.-> A
 ```
 
-## 3. Tech stack
+Each cycle trains on all earlier months plus 80% of the new one, and tests on the
+remaining 20% of the **newest** month. The live champion is re-scored on that same test set,
+so the comparison is fair.
 
-| Stage | Tool | Why |
-|---|---|---|
-| Code versioning | Git + GitHub | Standard, integrates with CI |
-| Data versioning and pipeline | DVC | Reproducible `dvc repro` |
-| Data validation | pandera | Fails the pipeline on bad data |
-| Experiment tracking | MLflow | Compare runs and models |
-| Serving | FastAPI + Pydantic | Fast, typed input validation |
-| Containerization | Docker | Same environment everywhere |
-| CI | GitHub Actions | Lint, test, retrain, build on every push |
-| Testing | pytest | Data, model, and API tests |
-| Monitoring | <Evidently / scipy KS test> | Detects data drift |
+## 3. Results
+
+| Cycle | Month | Features changed | Tip rate | Live model on new month | Best new model | Win rate | Decision |
+|---|---|---|---|---|---|---|---|
+| 1 | Jun 2019 | 0% | 76.3% | n/a | 0.628 | n/a | Promoted |
+| 2 | Jun 2021 | 0% | 76.3% → 78.6% | 0.626 | 0.633 | 100% | Promoted |
+| 3 | Jun 2022 | 0% | 77.5% → 78.6% | 0.628 | 0.633 | 100% | Promoted |
+| 4 | Jun 2023 | 18% (fare, extra) | 77.8% → 74.9% | 0.605 | 0.610 | 99% | Promoted |
+
+Values are ROC-AUC. "Win rate" is the share of bootstrap resamples of the test set where the
+challenger beats the champion.
+
+**Findings, stated plainly**
+
+1. **The task has weak signal.** ROC-AUC is about 0.61 to 0.63 (0.5 = guessing), and accuracy
+   is close to the trivial baseline. The pipeline is the contribution, not the model.
+2. **Cycle 4 shows real degradation.** On June 2023 the deployed model lost 0.028 AUC
+   compared with when it was released, and the pipeline raised an alert. Retraining recovered
+   only part of it. I did not investigate the cause.
+3. **Two monitoring signals disagree in cycle 4.** The share-based drift rule stayed quiet
+   (2 of 11 features, below the 30% threshold) even though `fare_amount` (score 0.26) and
+   `extra` (0.21) shifted strongly. The performance check caught the problem. Using both is
+   more reliable than either alone.
+4. **A reliable win is not necessarily a large one.** Cycles 2 and 3 improved AUC by about
+   0.005 to 0.007. The bootstrap gate reports 100% because both models are scored on the same
+   rows, so it shows the ranking is stable, not that the gain is practically important.
 
 ## 4. Quick start
 
 ```bash
-git clone https://github.com/<your-username>/exoplanet-mlops.git
-cd exoplanet-mlops
-python -m venv .venv && .venv\Scripts\activate   # Windows
+git clone https://github.com/medalikech/taxi-tip-mlops.git
+cd taxi-tip-mlops
+python -m venv .venv && .venv\Scripts\activate        # Windows
 pip install -r requirements.txt
-# download data into data/raw/cumulative.csv (see "Data" below)
-dvc repro            # or: python src/prepare.py && python src/train.py
-uvicorn api.main:app --reload     # http://localhost:8000/docs
+python src/make_chunks.py        # downloads and samples the four months (fixed seed)
+dvc repro --force                # runs the pipeline for the cycle set in params.yaml
 ```
 
-Docker:
+The Windows helper `scripts/run_cycle.ps1 -Cycle N` also commits and tags each cycle, and
+`python scripts/summarize.py` prints the results table.
+
+Full stack (API, MLflow server, dashboard):
+
 ```bash
-docker build -t exoplanet-api .
-docker run -p 8000:8000 exoplanet-api
+docker compose up --build
 ```
 
-**Data:** download from the
-[NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/) (cumulative KOI table, CSV)
-and save as `data/raw/cumulative.csv`.
-
-## 5. Pipeline stages
-
-1. **prepare** (`src/prepare.py`): keeps confirmed/false-positive rows, selects 11 features,
-   drops nulls, **validates the schema with pandera**, then makes a stratified train/test split.
-2. **train** (`src/train.py`): trains Logistic Regression, Random Forest, and XGBoost; logs
-   params, metrics, and models to MLflow; saves the best by F1.
-3. **serve** (`api/main.py`): `/predict`, `/health`, with Pydantic input validation.
-4. **monitor** (`src/monitor.py`): compares new data with the training data.
-
-All hyperparameters live in `params.yaml`.
-
-## 6. Results
-
-| Model | Accuracy | F1 | ROC-AUC |
-|---|---|---|---|
-| Logistic Regression | <..> | <..> | <..> |
-| Random Forest | <..> | <..> | <..> |
-| XGBoost | <..> | <..> | <..> |
-
-Best model: **<name>**.
-
-![MLflow](docs/mlflow.png)
-![API](docs/api.png)
-
-## 7. Testing and CI/CD
-
-Tests (`pytest`) cover three levels: **data** (schema validation in the pipeline),
-**model** (F1 must exceed a minimum threshold), and **API** (health, valid and invalid input).
-
-On every push, GitHub Actions: installs dependencies, lints with ruff, downloads the data,
-**retrains the model**, runs the tests, and builds the Docker image. So CI validates the model,
-not only the code.
-
-![CI](docs/ci.png)
-
-## 8. Monitoring and retraining strategy
-
-`src/monitor.py` runs a Kolmogorov-Smirnov test per feature (current vs training data).
-**Policy: if more than 30% of features drift (p < 0.05), retrain.**
-
-Demo: `python src/monitor.py --drift` simulates a different telescope (hotter stars, shallower
-transits). The report flags the shifted features and recommends retraining.
-
-| No drift | Simulated drift |
+| Service | URL |
 |---|---|
-| ![](docs/drift_normal.png) | ![](docs/drift_shifted.png) |
+| Prediction API docs | http://localhost:8001/docs |
+| MLflow | http://localhost:5000 |
+| Dashboard | http://localhost:8501 |
 
-## 9. Limitations and future work
-- Trained on Kepler only; not valid for other telescopes (e.g. TESS) without retraining.
-- Retraining is triggered manually after the drift check; it could be automated with a scheduled workflow.
-- The model file is not versioned in a registry; adding the MLflow Model Registry and a
-  DVC remote would be the next step.
-- No fairness analysis, since the data describes astronomical objects, not people.
-- Cloud deployment (Render, Railway, or a VM) was out of scope; the Docker image is deployable as is.
+## 5. Tech stack
 
-## 10. Lessons learned
-- Dependency pinning matters: version conflicts (pandas vs Evidently, Python vs XGBoost)
-  broke the build and were fixed by aligning local, Docker, and CI environments.
-- Validating data inside the pipeline catches problems before training.
+| Stage | Tool | Why |
+|---|---|---|
+| Code | Git + GitHub | History and CI |
+| Data and pipeline | DVC (`dvc.yaml`, `params.yaml`) | Reproducible stages, versioned data chunks |
+| Validation | pandera | Fails the pipeline on malformed data |
+| Modeling | scikit-learn Pipeline + XGBoost | Imputation lives inside the model, so training and serving cannot diverge |
+| Tuning | Optuna (nested MLflow runs) | Cross-validated, never touches the test set |
+| Tracking and registry | MLflow | Runs, versions and the `champion` alias |
+| Serving | FastAPI + Pydantic | `/predict`, `/explain`, `/model-info`, typed validation |
+| Packaging | Docker, docker-compose | Same environment everywhere |
+| Monitoring | KS test per feature (SciPy) | Early-warning drift signal |
+| UI | Streamlit | Plain-language dashboard |
+| CI | GitHub Actions, ruff, pytest + coverage | Lint, rebuild data, retrain, test, build image |
+
+## 6. Testing and CI
+
+Tests cover the API (valid, invalid and missing input), the model (minimum AUC), the cleaning
+function, the pipeline's handling of missing values, and the processed-data contract.
+Coverage covers `api`, `modeling` and `prepare`. The scripts `train.py`, `tune.py` and
+`monitor.py` run as pipeline stages and are not measured.
+
+On every push, CI installs dependencies, lints, rebuilds the data chunks, **retrains the
+model**, runs the tests with a coverage gate, and builds the Docker image.
+
+## 7. Release and monitoring rules
+
+- **Promotion:** the challenger must beat the champion's AUC on the new test set **and** win in
+  at least 95% of bootstrap resamples. The 95% is a design choice, not a tuned value.
+- **Drift:** KS statistic above 0.10 marks a feature as changed. With 100,000 rows a p-value
+  would flag almost everything, so an effect-size threshold is used instead. Retraining is
+  recommended when more than 30% of features change.
+- **Performance alert:** raised when the live model's AUC on the new month falls more than
+  0.015 below its AUC at promotion.
+
+## 8. Limitations
+
+- Weak predictive signal, as described above.
+- The four months are downloaded up front and revealed one per cycle, which **simulates**
+  arrival. In production, new data would arrive over time.
+- Consecutive cycles are tested on different months, so score changes mix model aging with
+  month difficulty.
+- The MLflow registry lives in a local Docker volume, so it is not shared across machines.
+- The API image contains the model copied at build time and does not read the registry.
+- Predictions are not logged, so there is no live-traffic monitoring.
+- No authentication on the API, and no cloud deployment.
+
+## 9. Lessons learned
+
+- Dependency versions break things: XGBoost needed Python 3.12, Evidently conflicted with
+  pandas 3, and a frozen requirements file carried a Windows-only package into CI.
+- Check the metric against a trivial baseline before trusting it.
+- Compare a challenger against the champion **on the same data**, not against a stored score.
+- A statistically reliable improvement can still be small.
+
+![MLflow registry](docs/mlflow_models.png)
+![Drift, cycle 4](docs/drift_cycle4.png)

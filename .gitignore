@@ -7,3 +7,6 @@ mlartifacts/
 logs/
 data/train.csv
 data/test.csv
+/data/chunks/
+/data/current.csv
+/data/reference.csv
