@@ -1,24 +1,21 @@
 {
-  "cycle": 4,
-  "drift_share": 0.18181818181818182,
+  "cycle": 1,
+  "drift_share": 0.0,
   "retrain": false,
-  "tip_rate_reference": 0.7784847533071932,
-  "tip_rate_new": 0.7487860148915506,
-  "drifted_features": [
-    "fare_amount",
-    "extra"
-  ],
+  "tip_rate_reference": 0.7633781801628649,
+  "tip_rate_new": 0.7633729869709477,
+  "drifted_features": [],
   "ks": {
-    "trip_distance": 0.028254308056556487,
-    "passenger_count": 0.02699964064173399,
-    "fare_amount": 0.2557823190603241,
-    "extra": 0.2091657816949457,
-    "tolls_amount": 0.0420631574617325,
-    "RatecodeID": 0.015537378049238493,
-    "PULocationID": 0.01981930222844508,
-    "DOLocationID": 0.007990428750133782,
-    "hour": 0.02110630351373144,
-    "dayofweek": 0.041734909228849315,
-    "duration_min": 0.05270341411347257
+    "trip_distance": 0.0017582326377001412,
+    "passenger_count": 0.0009612291251950289,
+    "fare_amount": 0.002365664179447946,
+    "extra": 0.0009549824572033794,
+    "tolls_amount": 0.0001625279761596765,
+    "RatecodeID": 9.829714592379801e-05,
+    "PULocationID": 0.002356360435426197,
+    "DOLocationID": 0.001246169588621504,
+    "hour": 0.001499668984412228,
+    "dayofweek": 0.0008641809035541126,
+    "duration_min": 0.0017107105826796865
   }
 }

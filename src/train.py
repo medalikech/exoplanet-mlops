@@ -134,7 +134,12 @@ if champ_metrics:
         f"Current champion (v{champ_mv.version}) on the NEW data: "
         + ", ".join(f"{k}={v:.3f}" for k, v in champ_metrics.items())
     )
-
+champion_drop = None
+if champ_metrics:
+    champion_drop = float(champ_mv.tags[METRIC]) - champ_score
+    print(f"Champion {METRIC} change since its promotion: {-champion_drop:+.3f}")
+    if champion_drop > params.get("auc_drop_alert", 0.015):
+        print("ALERT: the live model degraded on new data")
 margin = params.get("min_improvement", 0.0)
 win = None
 if champion_model is None:
@@ -174,6 +179,7 @@ with open("reports/metrics.json", "w") as f:
             "promoted": bool(promote),
             "version": int(mv.version),
             "win_rate": win,
+            "champion_drop": champion_drop,
             "trivial_baseline_accuracy": float(baseline),
             "champion_metrics_on_new_data": champ_metrics,
             **best["metrics"],
